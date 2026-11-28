@@ -1,32 +1,32 @@
-from pathlib import Path
-
-import polars as pl
 from mcp.server import MCPServer
 
-STATS = pl.read_csv(Path(__file__).parent / "pokemon_champions_base_stats.csv")
+from speedtier import stats
 
-mcp = MCPServer("Demo")
+mcp = MCPServer("SpeedTier")
+
+
+@mcp.tool()
+def base_stat_total(name: str, form: str = "") -> int:
+    """Look up a Pokémon's base stat total (BST) by name, e.g. "Charizard". Optional form, e.g. "Mega X"."""
+    return stats.find(name, form)["bst"]
 
 
 @mcp.tool()
-def base_stat_total(name: str) -> int:
-    """Look up a Pokémon's base stat total (BST) by name, e.g. "Charizard"."""
-    rows = STATS.filter(pl.col("name").str.to_lowercase() == name.strip().lower())
-    if rows.is_empty():
-        raise ValueError(f"No Pokémon named {name!r} in the dataset")
-    return rows.item(0, "bst")
+def get_stats(name: str, form: str = "") -> dict:
+    """All base stats and types for a Pokémon. Optional form, e.g. "Mega X"."""
+    return stats.get_stats(name, form)
+
 
 @mcp.tool()
-def speed_compare(name1: str, name2: str) -> str:
-    """Compare the speed of two Pokémon by name."""
-    speed1 = base_stat_total(name1)
-    speed2 = base_stat_total(name2)
-    if speed1 > speed2:
-        return f"{name1} is faster than {name2}"
-    elif speed1 < speed2:
-        return f"{name2} is faster than {name1}"
-    else:
-        return f"{name1} and {name2} have the same speed"
+def speed_compare(name1: str, name2: str, form1: str = "", form2: str = "") -> str:
+    """Compare the base Speed of two Pokémon by name."""
+    return stats.speed_compare(name1, name2, form1, form2)
+
+
+@mcp.tool()
+def speed_tier(name: str, form: str = "") -> dict:
+    """Where a Pokémon ranks by base Speed, with the nearest faster and slower Pokémon."""
+    return stats.speed_tier(name, form)
 
 
 @mcp.resource("greeting://{name}")

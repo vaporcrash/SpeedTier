@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from speedtier!")
+    from speedtier.voice_agent import main as cli
+
+    cli()
